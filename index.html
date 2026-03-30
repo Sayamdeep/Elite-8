@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VR Target Shooting Gallery</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #050914;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #fff;
+    }
+
+    #menu {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, rgba(19, 35, 70, 0.95), rgba(5, 9, 20, 0.98));
+      z-index: 9999;
+      padding: 20px;
+    }
+
+    #menu.hidden {
+      display: none;
+    }
+
+    .card {
+      width: min(560px, 100%);
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(10, 16, 30, 0.72);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+      border-radius: 24px;
+      padding: 28px;
+      backdrop-filter: blur(10px);
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 34px;
+      line-height: 1.1;
+    }
+
+    p {
+      margin: 10px 0;
+      line-height: 1.55;
+      color: rgba(255,255,255,0.84);
+      font-size: 16px;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin: 18px 0 20px;
+    }
+
+    .stat {
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      text-align: center;
+    }
+
+    .stat .label {
+      display: block;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 8px;
+    }
+
+    .stat .value {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 16px;
+      padding: 14px 18px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #03111f;
+      background: linear-gradient(135deg, #7df9ff, #5bb8ff);
+      cursor: pointer;
+      width: 100%;
+      box-shadow: 0 12px 30px rgba(91, 184, 255, 0.28);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .restart-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 14px;
+    }
+
+    .restart-btn {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      font-size: 34px;
+      line-height: 1;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hint {
+      margin-top: 14px;
+      font-size: 13px;
+      color: rgba(255,255,255,0.58);
+    }
+
+    /* Desktop/fullscreen HUD */
+    #topHud {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 2000;
+      display: flex;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      min-width: 98px;
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(7, 16, 29, 0.68);
+      border: 1px solid rgba(255,255,255,0.1);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.25);
+      text-align: center;
+    }
+
+    .hud-pill .label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: rgba(255,255,255,0.55);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .hud-pill .value {
+      display: block;
+      font-size: 22px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    @media (max-width: 520px) {
+      h1 { font-size: 28px; }
+      .stats { grid-template-columns: 1fr; }
+      .card { padding: 22px; }
+      #topHud { top: 10px; right: 10px; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="topHud">
+    <div class="hud-pill">
+      <span class="label">Score</span>
+      <span class="value" id="topScore">0</span>
+    </div>
+    <div class="hud-pill">
+      <span class="label">Time</span>
+      <span class="value" id="topTime">60</span>
+    </div>
+  </div>
+
+  <div id="menu">
+    <div class="card">
+      <h1 id="menuTitle">VR Target Shooting Gallery</h1>
+      <p id="menuText">
+        Aim with the Meta Quest 3S controllers and pull the trigger to hit targets.
+        Bigger targets are worth fewer points. Smaller ones are worth more.
+      </p>
+
+      <div class="stats">
+        <div class="stat">
+          <span class="label">Score</span>
+          <span class="value" id="menuScore">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">Time</span>
+          <span class="value" id="menuTime">60</span>
+        </div>
+        <div class="stat">
+          <span class="label">Status</span>
+          <span class="value" id="menuStatus">Ready</span>
+        </div>
+      </div>
+
+      <button id="startBtn">Start Game</button>
+
+      <div class="restart-wrap" id="restartWrap" style="display:none;">
+        <button class="restart-btn" id="restartBtn" aria-label="Restart Game">⟳</button>
+      </div>
+
+      <div class="hint" id="hintText">
+        Open in Meta Quest Browser over HTTPS or localhost to use VR.
+      </div>
+    </div>
+  </div>
+
+  <a-scene
+    background="color: #07101d"
+    fog="type: linear; color: #07101d; near: 7; far: 24"
+    renderer="antialias: true; colorManagement: true; physicallyCorrectLights: true"
+    vr-mode-ui="enabled: true"
+    loading-screen="enabled: false"
+  >
+    <a-assets></a-assets>
+
+    <a-entity light="type: ambient; intensity: 0.85; color: #c7d8ff"></a-entity>
+    <a-entity light="type: directional; intensity: 1.1; color: #ffffff" position="2 6 2"></a-entity>
+    <a-entity light="type: point; intensity: 1.6; distance: 20; color: #4cc9ff" position="0 4 -3"></a-entity>
+    <a-entity light="type: point; intensity: 1.0; distance: 20; color: #ff4d7d" position="-4 2 -5"></a-entity>
+
+    <!-- Room -->
+    <a-plane rotation="-90 0 0" width="30" height="30" color="#0b1525" material="roughness: 1; metalness: 0"></a-plane>
+    <a-plane position="0 4 -12" rotation="0 0 0" width="30" height="8" color="#09101a"></a-plane>
+    <a-plane position="-8 2 -12" rotation="0 90 0" width="8" height="8" color="#0a1320"></a-plane>
+    <a-plane position="8 2 -12" rotation="0 -90 0" width="8" height="8" color="#0a1320"></a-plane>
+
+    <!-- Full target wall -->
+    <a-plane position="0 2.6 -7.5" rotation="0 0 0" width="10.5" height="6.5" color="#101d30" material="roughness: 1; metalness: 0"></a-plane>
+    <a-plane position="0 2.6 -7.48" rotation="0 0 0" width="10.0" height="6.0" color="#0c1626" material="roughness: 1; metalness: 0"></a-plane>
+
+    <!-- Player rig -->
+    <a-entity id="rig" position="0 0 0">
+      <a-camera id="camera" position="0 1.6 0" look-controls="pointerLockEnabled: false">
+        <a-ring
+          position="0 0 -1.5"
+          radius-inner="0.008"
+          radius-outer="0.012"
+          color="#ffffff"
+          opacity="0.95"
+        ></a-ring>
+
+        <!-- VR HUD so score/time stay visible in fullscreen/immersive mode -->
+        <a-entity id="vrHud" position="0.95 0.62 -1.4">
+          <a-plane width="0.9" height="0.42" color="#07101d" opacity="0.7"></a-plane>
+          <a-text id="vrScore" value="Score: 0" position="-0.33 0.07 0.01" width="1.4" color="#ffffff"></a-text>
+          <a-text id="vrTime" value="Time: 60" position="-0.33 -0.11 0.01" width="1.4" color="#ffffff"></a-text>
+        </a-entity>
+      </a-camera>
+
+      <a-entity
+        id="leftHand"
+        laser-controls="hand: left"
+        raycaster="objects: .clickable"
+        cursor="rayOrigin: entity; fuse: false"
+        line="color: #7df9ff; opacity: 0.9"
+      ></a-entity>
+
+      <a-entity
+        id="rightHand"
+        laser-controls="hand: right"
+        raycaster="objects: .clickable"
+        cursor="rayOrigin: entity; fuse: false"
+        line="color: #ff4d7d; opacity: 0.9"
+      ></a-entity>
+    </a-entity>
+
+    <a-entity id="targetContainer"></a-entity>
+  </a-scene>
+
+  <script>
+    const GAME_DURATION = 60;
+    const SPAWN_INTERVAL = 850;
+    const MAX_TARGETS = 6;
+    const TARGET_LIFETIME = 2500;
+
+    const menu = document.getElementById('menu');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const restartWrap = document.getElementById('restartWrap');
+
+    const menuTitle = document.getElementById('menuTitle');
+    const menuText = document.getElementById('menuText');
+    const menuScore = document.getElementById('menuScore');
+    const menuTime = document.getElementById('menuTime');
+    const menuStatus = document.getElementById('menuStatus');
+    const hintText = document.getElementById('hintText');
+
+    const topScore = document.getElementById('topScore');
+    const topTime = document.getElementById('topTime');
+    const vrScore = document.getElementById('vrScore');
+    const vrTime = document.getElementById('vrTime');
+
+    const targetContainer = document.getElementById('targetContainer');
+
+    let score = 0;
+    let timeLeft = GAME_DURATION;
+    let gameRunning = false;
+    let spawnTimer = null;
+    let countdownTimer = null;
+
+    function updateUI(statusText = 'READY') {
+      menuScore.textContent = score;
+      menuTime.textContent = timeLeft;
+      menuStatus.textContent = statusText;
+
+      topScore.textContent = score;
+      topTime.textContent = timeLeft;
+
+      vrScore.setAttribute('value', `Score: ${score}`);
+      vrTime.setAttribute('value', `Time: ${timeLeft}`);
+    }
+
+    function resetMenuForStart() {
+      menuTitle.textContent = 'VR Target Shooting Gallery';
+      menuText.textContent = 'Aim with the Meta Quest 3S controllers and pull the trigger to hit targets. Bigger targets are worth fewer points. Smaller ones are worth more.';
+      startBtn.style.display = 'block';
+      restartWrap.style.display = 'none';
+      hintText.style.display = 'block';
+    }
+
+    function showGameOverMenu() {
+      menuTitle.textContent = 'Game Over';
+      menuText.textContent = `Final Score: ${score}`;
+      startBtn.style.display = 'none';
+      restartWrap.style.display = 'flex';
+      hintText.style.display = 'none';
+    }
+
+    function clearAllTargets() {
+      [...document.querySelectorAll('.target-root')].forEach(el => {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      });
+    }
+
+    function random(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function spawnBurstAt(position) {
+      const burst = document.createElement('a-entity');
+      burst.setAttribute('position', `${position.x} ${position.y} ${position.z}`);
+
+      const colors = ['#ffffff', '#7df9ff', '#5bb8ff', '#ff4d7d', '#ffd166'];
+
+      for (let i = 0; i < 10; i++) {
+        const spark = document.createElement('a-sphere');
+        spark.setAttribute('radius', random(0.02, 0.05));
+        spark.setAttribute('color', colors[i % colors.length]);
+        spark.setAttribute('material', 'shader: flat; opacity: 1; transparent: true');
+
+        const dx = random(-0.5, 0.5);
+        const dy = random(-0.5, 0.5);
+        const dz = random(-0.5, 0.5);
+
+        spark.setAttribute('position', '0 0 0');
+        spark.setAttribute('animation__move', `property: position; to: ${dx} ${dy} ${dz}; dur: 180; easing: easeOutQuad`);
+        spark.setAttribute('animation__fade', 'property: material.opacity; to: 0; dur: 180; easing: linear');
+
+        burst.appendChild(spark);
+      }
+
+      targetContainer.appendChild(burst);
+      setTimeout(() => {
+        if (burst.parentNode) burst.parentNode.removeChild(burst);
+      }, 220);
+    }
+
+    function removeTargetQuickly(root) {
+      if (!root || !root.parentNode) return;
+      root.setAttribute('animation__pop', 'property: scale; to: 0.01 0.01 0.01; dur: 60; easing: easeInQuad');
+      setTimeout(() => {
+        if (root.parentNode) root.parentNode.removeChild(root);
+      }, 70);
+    }
+
+    function registerHit(root, points) {
+      if (!gameRunning) return;
+      if (root.dataset.hit === '1') return;
+
+      root.dataset.hit = '1';
+      score += points;
+      updateUI('HIT');
+      spawnBurstAt(root.object3D.getWorldPosition(new THREE.Vector3()));
+      removeTargetQuickly(root);
+    }
+
+    function createTarget() {
+      if (!gameRunning) return;
+
+      const liveTargets = document.querySelectorAll('.target-root').length;
+      if (liveTargets >= MAX_TARGETS) return;
+
+      const root = document.createElement('a-entity');
+      root.classList.add('target-root', 'clickable');
+
+      const sizeRoll = Math.random();
+      let size = 0.28;
+      let points = 10;
+
+      if (sizeRoll > 0.72) {
+        size = 0.18;
+        points = 30;
+      } else if (sizeRoll > 0.38) {
+        size = 0.23;
+        points = 20;
+      }
+
+      const x = random(-4.15, 4.15);
+      const y = random(1.1, 3.7);
+      const z = -7.42;
+
+      root.setAttribute('position', `${x} ${y} ${z}`);
+      root.setAttribute('rotation', '0 0 0');
+      root.dataset.points = String(points);
+      root.dataset.hit = '0';
+
+      root.setAttribute(
+        'animation__bob',
+        `property: position; dir: alternate; dur: ${random(700, 1200)}; loop: true; to: ${x} ${y + random(0.06, 0.12)} ${z}; easing: easeInOutSine`
+      );
+
+      const hitZone = document.createElement('a-circle');
+      hitZone.classList.add('clickable');
+      hitZone.setAttribute('radius', size * 1.05);
+      hitZone.setAttribute('material', 'color: #ffffff; opacity: 0.01; transparent: true; side: double');
+
+      const outer = document.createElement('a-circle');
+      outer.classList.add('clickable');
+      outer.setAttribute('radius', size);
+      outer.setAttribute('material', 'color: #ffffff; side: double');
+
+      const mid = document.createElement('a-circle');
+      mid.classList.add('clickable');
+      mid.setAttribute('radius', size * 0.68);
+      mid.setAttribute('position', '0 0 0.001');
+      mid.setAttribute('material', 'color: #ff4d7d; side: double');
+
+      const inner = document.createElement('a-circle');
+      inner.classList.add('clickable');
+      inner.setAttribute('radius', size * 0.36);
+      inner.setAttribute('position', '0 0 0.002');
+      inner.setAttribute('material', 'color: #ffd166; side: double');
+
+      const dot = document.createElement('a-circle');
+      dot.setAttribute('radius', size * 0.12);
+      dot.setAttribute('position', '0 0 0.003');
+      dot.setAttribute('material', 'color: #07101d; side: double');
+
+      const label = document.createElement('a-text');
+      label.setAttribute('value', `+${points}`);
+      label.setAttribute('align', 'center');
+      label.setAttribute('color', '#7df9ff');
+      label.setAttribute('width', '2.2');
+      label.setAttribute('position', `0 ${-size - 0.18} 0`);
+      label.setAttribute('scale', '0.55 0.55 0.55');
+
+      const hitHandler = () => registerHit(root, points);
+
+      root.addEventListener('click', hitHandler);
+      root.addEventListener('mousedown', hitHandler);
+      root.addEventListener('triggerdown', hitHandler);
+
+      hitZone.addEventListener('click', hitHandler);
+      hitZone.addEventListener('mousedown', hitHandler);
+      hitZone.addEventListener('triggerdown', hitHandler);
+
+      outer.addEventListener('click', hitHandler);
+      mid.addEventListener('click', hitHandler);
+      inner.addEventListener('click', hitHandler);
+
+      root.appendChild(hitZone);
+      root.appendChild(outer);
+      root.appendChild(mid);
+      root.appendChild(inner);
+      root.appendChild(dot);
+      root.appendChild(label);
+
+      targetContainer.appendChild(root);
+
+      setTimeout(() => {
+        if (!gameRunning) return;
+        if (root.parentNode && root.dataset.hit === '0') {
+          root.setAttribute('animation__miss', 'property: scale; to: 0.01 0.01 0.01; dur: 60; easing: easeInQuad');
+          setTimeout(() => {
+            if (root.parentNode) root.parentNode.removeChild(root);
+          }, 70);
+        }
+      }, TARGET_LIFETIME);
+    }
+
+    function endGame() {
+      gameRunning = false;
+      clearInterval(spawnTimer);
+      clearInterval(countdownTimer);
+      clearAllTargets();
+      timeLeft = 0;
+      updateUI('TIME UP');
+      showGameOverMenu();
+      menu.classList.remove('hidden');
+    }
+
+    function startGame() {
+      score = 0;
+      timeLeft = GAME_DURATION;
+      gameRunning = true;
+
+      clearInterval(spawnTimer);
+      clearInterval(countdownTimer);
+      clearAllTargets();
+
+      resetMenuForStart();
+      menu.classList.add('hidden');
+
+      updateUI('GO');
+      createTarget();
+      createTarget();
+
+      spawnTimer = setInterval(createTarget, SPAWN_INTERVAL);
+
+      countdownTimer = setInterval(() => {
+        timeLeft--;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          updateUI('TIME UP');
+          endGame();
+          return;
+        }
+        updateUI('GO');
+      }, 1000);
+    }
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    updateUI('READY');
+    resetMenuForStart();
+  </script>
+</body>
+</html>
